@@ -1,0 +1,5 @@
+-r requirements.txt
+
+# Test suite (see README "Tests"). The validator tests need only sqlglot;
+# the execution tests need duckdb — both are already runtime dependencies.
+pytest>=8.0

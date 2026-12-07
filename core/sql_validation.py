@@ -112,9 +112,16 @@ def validate_and_prepare_sql(raw_sql: str, allowed_tables: list[str], max_rows: 
         if name in _DISALLOWED_FUNCTIONS:
             return ValidationResult(False, None, f"Function '{name}' is not allowed.")
 
+    # Names introduced by CTEs (WITH ... AS) are query-local: they resolve to
+    # other SELECTs in the same statement, never to external tables, so they
+    # are safe to reference and must not be checked against the table allowlist.
+    cte_names = {(cte.alias or "").lower() for cte in tree.find_all(exp.CTE)}
+
     allowed_lower = {t.lower() for t in allowed_tables}
     for table in tree.find_all(exp.Table):
         table_name = table.name.lower()
+        if table_name in cte_names:
+            continue
         if table_name not in allowed_lower:
             label = table_name or "<table function>"
             return ValidationResult(False, None, f"Unknown or disallowed table '{label}'.")
