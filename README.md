@@ -14,7 +14,8 @@ chart + a short plain-English summary.
         -> 2-3 sentence summary
 ```
 
-![screenshot placeholder](docs/screenshot.png)
+<!-- Add a screenshot or short GIF of the running app here, e.g. docs/screenshot.png -->
+
 
 ## What it does
 
@@ -128,9 +129,31 @@ input. Defense is layered so no single check carries all the weight:
    and not a bug.
 
 None of this is theoretical — every rule above has a corresponding test case
+in [`tests/test_sql_validation.py`](tests/test_sql_validation.py)
 (multi-statement smuggling, `DROP`/`DELETE`/`ATTACH`/`PRAGMA`, comment
-smuggling, `read_csv_auto('/etc/passwd')`, unknown tables, oversized
-`LIMIT`) that was run against the actual validator during development.
+smuggling, `read_csv_auto('/etc/passwd')`, unknown tables hidden inside CTEs,
+oversized `LIMIT`), and the read-only engine guarantee is covered in
+[`tests/test_query_execution.py`](tests/test_query_execution.py). See
+[Tests](#tests) to run them.
+
+## Tests
+
+The safety-critical pieces — the SQL validator and the read-only execution
+layer — have a pure unit-test suite that needs **no database, no network and
+no API key** (only `sqlglot` and `duckdb`):
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+`tests/test_sql_validation.py` runs every rejection path described under
+[Safety](#safety) — multi-statement smuggling, non-`SELECT` statements,
+comment smuggling, file-reading functions (including ones hidden inside a
+CTE), unknown tables, and `LIMIT` injection/clamping — plus a regression test
+for CTE references. `tests/test_query_execution.py` builds a throwaway
+warehouse and asserts the engine itself refuses writes on the read-only
+connection.
 
 ## Setup
 
